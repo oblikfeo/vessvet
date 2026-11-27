@@ -3,7 +3,8 @@
 ## Как устроен репозиторий
 
 - `site/`: сама страница (HTML, CSS, JS, картинки). Сборка не нужна.
-- `backend/`: `send.php` и `.user.ini`. Они кладутся на PHP-хостинг Timeweb (vh330), потому что приложение в Timeweb Cloud отдаёт только статику. Полный https-адрес `send.php` указывается в `CONFIG.endpoint` в `site/assets/js/main.js`. Домены, с которых разрешены заявки, перечислены в `$config['origins']` в `send.php`.
+- Заявки уходят через EmailJS (настройки в `CONFIG.emailjs` в `site/assets/js/main.js`, те же ключи, что у прежнего сайта). EmailJS не пересылает файлы, поэтому поле загрузки на странице скрыто. Шаблон EmailJS выводит {{name}} и {{phone}}; все подробности заявки дописаны в name.
+- `backend/`: `send.php` и `.user.ini` на будущее, если заявки с файлами понадобятся. Приложение Timeweb Cloud отдаёт только статику, поэтому `send.php` нужно класть на PHP-хостинг, указать его https-адрес в `CONFIG.endpoint` и очистить `CONFIG.emailjs`.
 - `npm run build` копирует `site/` в `out/`. Эту папку Timeweb Cloud и публикует.
 - Прежняя версия сайта на Next.js осталась в ветке `master`.
 

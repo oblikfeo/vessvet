@@ -4,6 +4,9 @@
 
   var CONFIG = {
     endpoint: 'send.php',        // обработчик заявок; если он на другом домене — полный https-адрес
+    // Отправка через EmailJS (для хостинга без PHP). Если заполнено, send.php не используется,
+    // а поле загрузки файлов скрывается: EmailJS файлы не пересылает. Ключ публичный, это нормально.
+    emailjs: { serviceId: 'service_dq5xm29', templateId: 'template_3venlpe', publicKey: 'v-7auv5vOY-kY5tiN' },
     metrikaId: 0,                // номер счётчика Метрики; 0 — цели не отправляются
     goals: { list: 'list_sent', callback: 'callback_sent' },
     maxTotalBytes: 20 * 1024 * 1024,
@@ -205,13 +208,7 @@
       submit.disabled = true;
       submit.textContent = 'Отправляем…';
 
-      fetch(CONFIG.endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
-        .then(function (r) {
-          return r.json().catch(function () { return { ok: false }; }).then(function (j) {
-            if (!r.ok || !j.ok) throw new Error(j.error || 'send');
-            return j;
-          });
-        })
+      sendLead(data)
         .then(function () {
           reachGoal(CONFIG.goals[kind]);
           showThanks();
@@ -230,6 +227,57 @@
         });
     });
   });
+
+  /* Отправка заявки: через EmailJS, если он настроен, иначе в send.php */
+  function sendLead(data) {
+    var ej = CONFIG.emailjs;
+    if (!ej || !ej.serviceId) {
+      return fetch(CONFIG.endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } })
+        .then(function (r) {
+          return r.json().catch(function () { return { ok: false }; }).then(function (j) {
+            if (!r.ok || !j.ok) throw new Error(j.error || 'send');
+            return j;
+          });
+        });
+    }
+    if (data.get('company_site')) return Promise.resolve({ ok: true }); // ловушка для ботов
+    var get = function (k) { return String(data.get(k) || '').trim(); };
+    var kindName = get('form') === 'callback' ? 'Обратный звонок' : 'Заявка на расчёт';
+    var details = [
+      'Форма: ' + kindName,
+      get('email') && 'Email: ' + get('email'),
+      get('text') && 'Что требуется: ' + get('text'),
+      get('comment') && 'Комментарий: ' + get('comment'),
+      'Страница: ' + get('page')
+    ].filter(Boolean).join('\n');
+    // Шаблон EmailJS со старого сайта выводит только {{name}} и {{phone}}, поэтому подробности
+    // дописаны и в name. Остальные поля передаются отдельно, их можно вывести в шаблоне.
+    var params = {
+      name: (get('name') || 'Без имени') + '\n' + details,
+      phone: get('phone'),
+      client_name: get('name'),
+      email: get('email'),
+      text: get('text'),
+      comment: get('comment'),
+      form: kindName,
+      page: get('page'),
+      reply_to: get('email')
+    };
+    return fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ service_id: ej.serviceId, template_id: ej.templateId, user_id: ej.publicKey, template_params: params })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('emailjs');
+      return { ok: true };
+    });
+  }
+  if (CONFIG.emailjs && CONFIG.emailjs.serviceId) {
+    $$('.drop').forEach(function (el) { el.style.display = 'none'; });
+    $$('.form-note').forEach(function (el) {
+      el.textContent = el.textContent.replace('Прикрепите спецификацию, фото списка или напишите, что требуется.', 'Напишите, что требуется: список или артикулы.');
+    });
+  }
 
   /* Комментарий раскрываем только по запросу, поле не занимает место в первом экране */
   $$('.more').forEach(function (d) {
