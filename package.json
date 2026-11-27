@@ -1,22 +1,9 @@
 {
   "name": "vessvet",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "private": true,
+  "description": "Посадочная страница «Весь свет». Статика из site/ копируется в out/ при сборке.",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
-  },
-  "dependencies": {
-    "emailjs-com": "^3.2.0",
-    "next": "15.1.6",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
-  },
-  "devDependencies": {
-    "@eslint/eslintrc": "^3",
-    "eslint": "^9",
-    "eslint-config-next": "15.1.6"
+    "build": "node build.js"
   }
 }

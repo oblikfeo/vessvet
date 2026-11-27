@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Посадочная страница «Весь свет»
 
-## Getting Started
+## Как устроен репозиторий
 
-First, run the development server:
+- `site/`: сама страница (HTML, CSS, JS, картинки). Сборка не нужна.
+- `backend/`: `send.php` и `.user.ini`. Они кладутся на PHP-хостинг Timeweb (vh330), потому что приложение в Timeweb Cloud отдаёт только статику. Полный https-адрес `send.php` указывается в `CONFIG.endpoint` в `site/assets/js/main.js`. Домены, с которых разрешены заявки, перечислены в `$config['origins']` в `send.php`.
+- `npm run build` копирует `site/` в `out/`. Эту папку Timeweb Cloud и публикует.
+- Прежняя версия сайта на Next.js осталась в ветке `master`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Ниже пути указаны относительно `site/`, а `send.php` и `.user.ini` лежат в `backend/`.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Статичная страница плюс обработчик заявок на PHP. Сборка не нужна: содержимое папки выгружается в корень сайта или в подпапку.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Перед запуском
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. **Заявки.** Нужен хостинг с PHP 7.1+ и рабочей функцией `mail()`. Адрес получателя: `$config['to']` в `send.php` (сейчас vs@lampastar.ru). Отправьте тестовую заявку с файлом и проверьте, что письмо дошло и не попало в спам. Для доставки на почту адрес отправителя noreply@домен должен быть разрешён в SPF домена.
+2. **Логотипы клиентов.** Файлы лежат в `assets/img/clients/`, на странице два списка: `.clients-row` и `.client-tiles` в `index.html`. По ТЗ в списке Омскэлектро, вместо него сейчас стоит переданный логотип «Объединённая энергетическая компания»: подтвердите замену.
+3. **Отзывы из 2ГИС.** Блок «Отзывы клиентов в 2ГИС» (`#reviews`) пока статичный: отзывы перенесены вручную в JSON внутри `<script id="reviews-data">` в `index.html`. Карточки строит `main.js`. Поля отзыва: `author`, `date` (ГГГГ-ММ-ДД), `text`; необязательные: `rating` (1–5, без него звёзды не выводятся) и `reply` (ответ компании). Сейчас перенесено 14 отзывов без оценок и ответов: во вставке со страницы 2ГИС у отзывов не было звёзд, а ответы компании были обрезаны. Рейтинг и число отзывов в шапке блока: `rating` и `count`. Пока `items` пуст, секция скрыта. На бою данные приходят из интеграции в том же формате, вёрстку менять не нужно. Карточка компании: https://2gis.ru/omsk/firm/282003258904614/tab/reviews
+4. **Файлы на скачивание.** Положите в `files/` файлы с именами из `files/README.txt`. Пока файла нет, кнопка подписана «по запросу» и открывает форму обратного звонка.
+5. **Email в заявке.** Поле «Email для расчёта» необязательное. Если клиент его указал, оно приходит в письме и ставится в Reply-To, поэтому менеджер отвечает клиенту прямо из почты.
+6. **Метрика.** Вставьте код счётчика в `<head>` и укажите его номер в `CONFIG.metrikaId` в `assets/js/main.js`. Цели: `list_sent`, `callback_sent`.
+7. **Политика персональных данных.** Добавьте ссылку на документ в текст согласия под кнопками форм.
 
-## Learn More
+## Формы на странице
 
-To learn more about Next.js, take a look at the following resources:
+- Заявка на расчёт открывается в модальном окне (`#list-modal`) по кнопкам с атрибутом `data-open-list`: «Получить расчёт» в шапке и «Отправить заявку» на первом экране и в середине страницы. Если окно не поддерживается, ссылка ведёт к форме в подвале.
+- Полная форма в подвале и обратный звонок (`#callback`, кнопки с `data-callback`) остаются как были.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Что где
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `index.html`: страница, все тексты
+- `assets/css/style.css`: стили, цвета и размеры в `:root`
+- `assets/js/main.js`: формы, шапка, диалоги, настройки в `CONFIG`
+- `send.php`: приём заявок, отправка письма
+- После правки `style.css` или `main.js` обновите `?v=` в ссылках на них в `index.html`, иначе браузеры возьмут старую версию из кэша.
+- `.user.ini`: лимиты загрузки PHP (скрытый файл, не потеряйте при выгрузке)
