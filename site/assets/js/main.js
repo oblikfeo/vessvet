@@ -1,4 +1,4 @@
-/* Весь свет — логика страницы: формы, шапка, диалоги, отзывы. Без зависимостей. */
+/* Весь свет — логика страницы: формы, шапка, диалоги, письма, отзывы. Без зависимостей. */
 (function () {
   'use strict';
 
@@ -306,6 +306,30 @@
       if (e.target === dlg || e.target.closest('.dlg-close')) dlg.close();
     });
   });
+
+  /* ---------- просмотр писем ---------- */
+  var lb = $('#lightbox');
+  if (lb) {
+    var thumbs = $$('.letters button');
+    var img = $('img', lb);
+    var cur = $('[data-cur]', lb);
+    var idx = 0;
+    var show = function (i) {
+      idx = (i + thumbs.length) % thumbs.length;
+      img.src = thumbs[idx].getAttribute('data-full');
+      img.alt = $('img', thumbs[idx]).alt;
+      cur.textContent = idx + 1;
+    };
+    thumbs.forEach(function (t, i) {
+      t.addEventListener('click', function () { show(i); lb.showModal(); });
+    });
+    $('[data-prev]', lb).addEventListener('click', function () { show(idx - 1); });
+    $('[data-next]', lb).addEventListener('click', function () { show(idx + 1); });
+    lb.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') show(idx - 1);
+      if (e.key === 'ArrowRight') show(idx + 1);
+    });
+  }
 
   /* ---------- отзывы из 2ГИС ----------
      Данные берутся из <script id="reviews-data"> в index.html. Пока там статика,
