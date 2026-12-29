@@ -331,106 +331,150 @@
     });
   }
 
-  /* ---------- отзывы из 2ГИС ----------
-     Данные берутся из <script id="reviews-data"> в index.html. Пока там статика,
-     на бою туда же (или вместо него) приходят данные интеграции. */
+  /* Отзывы. Сохранённая копия работает и без доступа к GitHub. */
   var rvSec = $('#reviews');
   var rvData = null;
-  try { rvData = JSON.parse(($('#reviews-data') || {}).textContent || 'null'); } catch (e) { rvData = null; }
-  if (rvSec && rvData && rvData.items && rvData.items.length) {
-    var track = $('.rv-track', rvSec);
-    var plural = function (n, one, few, many) {
-      var a = n % 10, b = n % 100;
-      return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
-    };
-    var fmtDate = function (iso) {
-      var d = new Date(iso + 'T12:00:00');
-      if (isNaN(d)) return '';
-      return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.?$/, '');
-    };
-    var el = function (tag, cls, text) {
-      var n = document.createElement(tag);
-      if (cls) n.className = cls;
-      if (text != null) n.textContent = text;
-      return n;
-    };
+  try { rvData = JSON.parse(($('#reviews-data') || {}).textContent || 'null'); } catch (e) {}
+  function drawReviews(rvData) {
+    if (rvSec && rvData && rvData.items && rvData.items.length) {
+      var track = $('.rv-track', rvSec);
+      var plural = function (n, one, few, many) {
+        var a = n % 10, b = n % 100;
+        return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+      };
+      var fmtDate = function (iso) {
+        var d = new Date(iso + 'T12:00:00');
+        if (isNaN(d)) return '';
+        return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.?$/, '');
+      };
+      var el = function (tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+      };
 
-    if (rvData.rating) $('[data-rv-rating]', rvSec).textContent = String(rvData.rating).replace('.', ',');
-    if (rvData.count) $('[data-rv-count]', rvSec).textContent = rvData.count + ' ' + plural(rvData.count, 'отзыв', 'отзыва', 'отзывов') + ' в 2ГИС';
-    if (rvData.source) $('[data-rv-link]', rvSec).href = rvData.source;
+      if (rvData.rating) $('[data-rv-rating]', rvSec).textContent = String(rvData.rating).replace('.', ',');
+      if (rvData.count) $('[data-rv-count]', rvSec).textContent = rvData.count + ' ' + plural(rvData.count, 'отзыв', 'отзыва', 'отзывов') + ' в 2ГИС';
+      if (rvData.source) $('[data-rv-link]', rvSec).href = rvData.source;
 
-    rvData.items.forEach(function (r) {
-      var li = el('li', 'rv-card');
-      var top = el('div', 'rv-top');
-      if (r.rating) {
-        var stars = Math.max(1, Math.min(5, Math.round(r.rating)));
-        var st = el('span', 'rv-stars');
-        st.setAttribute('role', 'img');
-        st.setAttribute('aria-label', 'Оценка ' + stars + ' из 5');
-        st.appendChild(document.createTextNode('★★★★★'.slice(0, stars)));
-        if (stars < 5) st.appendChild(el('i', null, '★★★★★'.slice(stars)));
-        top.appendChild(st);
-      }
-      if (r.date) {
-        var t = el('time', null, fmtDate(r.date));
-        t.dateTime = r.date;
-        top.appendChild(t);
-      }
-      li.appendChild(top);
-      li.appendChild(el('p', 'rv-text', r.text || ''));
-      if (r.reply) {
-        var rep = el('div', 'rv-reply');
-        rep.appendChild(el('b', null, 'Ответ компании'));
-        rep.appendChild(document.createTextNode(r.reply));
-        li.appendChild(rep);
-      }
-      li.appendChild(el('p', 'rv-author', r.author || 'Клиент'));
-      track.appendChild(li);
-    });
-    rvSec.hidden = false;
-
-    /* «Читать целиком» — у обрезанных текстов; «Ответ компании» — если текст влез, а ответ есть */
-    var addMore = function () {
-      $$('.rv-card', track).forEach(function (card) {
-        if ($('.rv-more', card)) return;
-        var text = $('.rv-text', card);
-        var clipped = text.scrollHeight - text.clientHeight > 1;
-        var reply = $('.rv-reply', card);
-        if (!clipped && !reply) return;
-        var label = clipped ? 'Читать целиком' : 'Ответ компании';
-        var btn = el('button', 'rv-more', label);
-        btn.type = 'button';
-        btn.setAttribute('aria-expanded', 'false');
-        btn.addEventListener('click', function () {
-          var open = card.classList.toggle('is-open');
-          btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-          btn.textContent = open ? 'Свернуть' : label;
-        });
-        text.insertAdjacentElement('afterend', btn);
+      rvData.items.forEach(function (r) {
+        var li = el('li', 'rv-card');
+        var top = el('div', 'rv-top');
+        if (r.rating) {
+          var stars = Math.max(1, Math.min(5, Math.round(r.rating)));
+          var st = el('span', 'rv-stars');
+          st.setAttribute('role', 'img');
+          st.setAttribute('aria-label', 'Оценка ' + stars + ' из 5');
+          st.appendChild(document.createTextNode('★★★★★'.slice(0, stars)));
+          if (stars < 5) st.appendChild(el('i', null, '★★★★★'.slice(stars)));
+          top.appendChild(st);
+        }
+        if (r.date) {
+          var t = el('time', null, fmtDate(r.date));
+          t.dateTime = r.date;
+          top.appendChild(t);
+        }
+        li.appendChild(top);
+        li.appendChild(el('p', 'rv-text', r.text || ''));
+        if (r.reply) {
+          var rep = el('div', 'rv-reply');
+          rep.appendChild(el('b', null, 'Ответ компании'));
+          rep.appendChild(document.createTextNode(r.reply));
+          li.appendChild(rep);
+        }
+        li.appendChild(el('p', 'rv-author', r.author || 'Клиент'));
+        track.appendChild(li);
       });
-    };
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(addMore); else addMore();
+      rvSec.hidden = false;
 
-    /* Стрелки листают на столько карточек, сколько видно, у краёв гаснут */
-    var prev = $('[data-rv-prev]', rvSec);
-    var next = $('[data-rv-next]', rvSec);
-    var syncArrows = function () {
-      var max = track.scrollWidth - track.clientWidth;
-      prev.disabled = track.scrollLeft <= 2;
-      next.disabled = track.scrollLeft >= max - 2;
-    };
-    var step = function (dir) {
-      var card = $('.rv-card', track);
-      if (!card) return;
-      var gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-      var per = Math.max(1, Math.floor((track.clientWidth + gap) / (card.offsetWidth + gap)));
-      track.scrollBy({ left: dir * per * (card.offsetWidth + gap) });
-    };
-    prev.addEventListener('click', function () { step(-1); });
-    next.addEventListener('click', function () { step(1); });
-    track.addEventListener('scroll', syncArrows, { passive: true });
-    window.addEventListener('resize', syncArrows);
-    syncArrows();
+      /* «Читать целиком» — у обрезанных текстов; «Ответ компании» — если текст влез, а ответ есть */
+      var addMore = function () {
+        $$('.rv-card', track).forEach(function (card) {
+          if ($('.rv-more', card)) return;
+          var text = $('.rv-text', card);
+          var clipped = text.scrollHeight - text.clientHeight > 1;
+          var reply = $('.rv-reply', card);
+          if (!clipped && !reply) return;
+          var label = clipped ? 'Читать целиком' : 'Ответ компании';
+          var btn = el('button', 'rv-more', label);
+          btn.type = 'button';
+          btn.setAttribute('aria-expanded', 'false');
+          btn.addEventListener('click', function () {
+            var open = card.classList.toggle('is-open');
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            btn.textContent = open ? 'Свернуть' : label;
+          });
+          text.insertAdjacentElement('afterend', btn);
+        });
+      };
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(addMore); else addMore();
+
+      /* Стрелки листают на столько карточек, сколько видно, у краёв гаснут */
+      var prev = $('[data-rv-prev]', rvSec);
+      var next = $('[data-rv-next]', rvSec);
+      var syncArrows = function () {
+        var max = track.scrollWidth - track.clientWidth;
+        prev.disabled = track.scrollLeft <= 2;
+        next.disabled = track.scrollLeft >= max - 2;
+      };
+      var step = function (dir) {
+        var card = $('.rv-card', track);
+        if (!card) return;
+        var gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+        var per = Math.max(1, Math.floor((track.clientWidth + gap) / (card.offsetWidth + gap)));
+        track.scrollBy({ left: dir * per * (card.offsetWidth + gap) });
+      };
+      prev.addEventListener('click', function () { step(-1); });
+      next.addEventListener('click', function () { step(1); });
+      track.addEventListener('scroll', syncArrows, { passive: true });
+      window.addEventListener('resize', syncArrows);
+      syncArrows();
+    }
+  }
+
+  if (rvSec && rvData) {
+    var rendered = false;
+    function showReviews(data) {
+      if (rendered) return;
+      drawReviews(data);
+      rendered = true;
+    }
+    function mergeReviews(data) {
+      if (data.source !== rvData.source || !Number.isInteger(data.count) || data.count < 1 ||
+          !(typeof data.rating === 'number' && data.rating > 0 && data.rating <= 5) ||
+          !Array.isArray(data.items) || !data.items.length || data.items.length > 50 ||
+          !data.items.every(function (r) {
+            return r && typeof r.author === 'string' && r.author.trim() && r.author.length < 150 &&
+              typeof r.text === 'string' && r.text.trim() && r.text.length <= 12000;
+          })) throw Error('Invalid review data');
+      var seen = new Set();
+      var items = data.items.map(function (r) {
+        return {author:r.author, text:r.text};
+      }).concat(rvData.items).filter(function (r) {
+        var key = (r.author + ' ' + r.text).toLowerCase().replace(/\s+/g,'');
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      return {source:rvData.source, count:data.count, rating:data.rating, items:items};
+    }
+    var fallback = rvData;
+    try {
+      var cached = JSON.parse(localStorage.getItem('lampastar-reviews-v1'));
+      if (cached) fallback = mergeReviews(cached);
+    } catch (e) {}
+    var timer = setTimeout(function () { showReviews(fallback); }, 2000);
+    fetch('https://raw.githubusercontent.com/oblikfeo/vessvet/reviews-data/site/reviews.json', {
+      credentials:'omit', referrerPolicy:'no-referrer'
+    }).then(function (res) {
+      if (!res.ok) throw Error('Reviews unavailable');
+      return res.json();
+    }).then(function (data) {
+      var fresh = mergeReviews(data);
+      try { localStorage.setItem('lampastar-reviews-v1', JSON.stringify(data)); } catch (e) {}
+      showReviews(fresh);
+    }).catch(function () { showReviews(fallback); }).finally(function () { clearTimeout(timer); });
   }
 
   /* ---------- файлы на скачивание ----------
